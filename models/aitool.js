@@ -62,6 +62,14 @@ const ToolSchema = Schema({
         type: Schema.Types.Mixed,
         default: "pending",
     },
+    rejectionReason: {
+        type: String,
+        default: "",
+    },
+    reviewedAt: {
+        type: Date,
+        default: null,
+    },
     category: {
         type: Schema.Types.ObjectId,
         ref: "categories",

@@ -1,19 +1,33 @@
 import mongoose from "mongoose";
 
-async function dbConnect(){
+const cached = globalThis.__whichaiMongoose || (globalThis.__whichaiMongoose = { conn: null, promise: null });
 
-    const db = await mongoose.connect(process.env.MONGODB_URI)
-    const connect = db.connections[0].readyState;
-    console.log(connect)
+async function dbConnect() {
+    const uri = (process.env.MONGODB_URI || "").trim();
+    if (!uri) {
+        throw new Error("MONGODB_URI is not configured.");
+    }
 
-    if(connect==1){
+    if (cached.conn && mongoose.connection.readyState === 1) {
         return true;
     }
 
-    else{
-        return false;
-    }  
+    if (!cached.promise) {
+        cached.promise = mongoose
+            .connect(uri, {
+                bufferCommands: false,
+                serverSelectionTimeoutMS: 10000,
+                maxPoolSize: 10,
+            })
+            .then((mongooseInstance) => mongooseInstance)
+            .catch((err) => {
+                cached.promise = null;
+                throw err;
+            });
+    }
+
+    cached.conn = await cached.promise;
+    return mongoose.connection.readyState === 1;
 }
 
 export default dbConnect;
-

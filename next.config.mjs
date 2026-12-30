@@ -1,5 +1,14 @@
+import { createRequire } from "module";
+
+const require = createRequire(import.meta.url);
+const nextMajor = parseInt(require("next/package.json").version.split(".")[0], 10);
+const externalPackages = ["mongodb", "mongoose", "sharp"];
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+    ...(nextMajor >= 15
+        ? { serverExternalPackages: externalPackages }
+        : { experimental: { serverComponentsExternalPackages: externalPackages } }),
     async headers() {
         return [
             {

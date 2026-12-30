@@ -1,35 +1,63 @@
 import dbConnect from "@/app/api/server";
 import aitools from "@/models/aitool";
-import { validateAdminAuth, jsonResponse, handleCorsOptions } from "@/lib/adminAuth";
+import categories from "@/models/categories";
+import {
+    validateAdminAuth,
+    jsonResponse,
+    errorResponse,
+    handleCorsOptions,
+    isValidObjectId,
+    serializeTool,
+} from "@/lib/adminAuth";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
 
 export async function OPTIONS() {
     return handleCorsOptions();
 }
 
 export async function POST(request, { params }) {
-    const auth = validateAdminAuth(request);
-    if (!auth.authorized) return auth.response;
-
-    await dbConnect();
-
     try {
-        const updatedTool = await aitools.findByIdAndUpdate(
-            params.id,
-            { $set: { status: "approved" } },
-            { new: true }
-        ).populate("category");
+        const auth = validateAdminAuth(request);
+        if (!auth.authorized) return auth.response;
 
-        if (!updatedTool) {
-            return jsonResponse({ error: "AI Tool not found" }, 404);
+        const { id } = await params;
+        if (!isValidObjectId(id)) {
+            return errorResponse("Invalid AI Tool ID", 400);
         }
 
+        await dbConnect();
+        void categories;
+
+        const updatedTool = await aitools
+            .findByIdAndUpdate(
+                id,
+                {
+                    $set: {
+                        status: "approved",
+                        rejectionReason: "",
+                        reviewedAt: new Date(),
+                    },
+                },
+                { new: true }
+            )
+            .populate("category")
+            .lean();
+
+        if (!updatedTool) {
+            return errorResponse("AI Tool not found", 404);
+        }
+
+        const serialized = serializeTool(updatedTool);
         return jsonResponse({
             ok: true,
             message: "AI Tool has been approved successfully.",
-            tool: updatedTool,
+            item: serialized,
+            tool: serialized,
         });
     } catch (error) {
-        return jsonResponse({ error: error.message }, 500);
+        return errorResponse("Failed to approve AI tool", 500, error?.message);
     }
 }
 

@@ -1,47 +1,41 @@
 import dbConnect from "@/app/api/server";
-import aitools from "@/models/aitool";
-import categories from "@/models/categories";
-import { validateAdminAuth, jsonResponse, handleCorsOptions } from "@/lib/adminAuth";
+import { getHeadlineMetrics } from "@/lib/adminQueries";
+import {
+    PLATFORM_ID,
+    PLATFORM_NAME,
+    validateAdminAuth,
+    jsonResponse,
+    errorResponse,
+    handleCorsOptions,
+    getLiveUrl,
+} from "@/lib/adminAuth";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
 
 export async function OPTIONS() {
     return handleCorsOptions();
 }
 
 export async function GET(request) {
-    const auth = validateAdminAuth(request);
-    if (!auth.authorized) return auth.response;
-
     try {
-        const dbStatus = await dbConnect();
+        const auth = validateAdminAuth(request);
+        if (!auth.authorized) return auth.response;
 
-        const totalTools = await aitools.countDocuments();
-        const pendingTools = await aitools.countDocuments({
-            $or: [{ status: "pending" }, { status: false }]
-        });
-        const approvedTools = await aitools.countDocuments({
-            $or: [{ status: "approved" }, { status: true }]
-        });
-        const rejectedTools = await aitools.countDocuments({ status: "rejected" });
-        const totalCategories = await categories.countDocuments();
-
-        const liveUrl = process.env.SERVER_LINK || "http://localhost:3000";
-        const appName = process.env.APP_NAME || "WhichAI";
+        const dbConnected = await dbConnect();
+        const metrics = await getHeadlineMetrics();
+        const liveUrl = getLiveUrl(request);
 
         return jsonResponse({
-            appName,
-            status: "healthy",
+            appName: PLATFORM_NAME,
+            platformId: PLATFORM_ID,
+            status: dbConnected ? "healthy" : "degraded",
             liveUrl,
-            dbConnected: !!dbStatus,
-            metrics: {
-                totalTools,
-                pendingTools,
-                approvedTools,
-                rejectedTools,
-                totalCategories,
-            },
-            timestamp: new Date().toISOString()
+            dbConnected: Boolean(dbConnected),
+            metrics,
+            timestamp: new Date().toISOString(),
         });
     } catch (error) {
-        return jsonResponse({ error: error.message }, 500);
+        return errorResponse("Failed to fetch health status", 500, error?.message);
     }
 }
