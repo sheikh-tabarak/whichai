@@ -58,6 +58,13 @@ export async function GET(request) {
                     href: "/r/tools?status=pending",
                 },
                 {
+                    key: "scheduled-tools",
+                    title: "Scheduled Drip Queue",
+                    icon: "CalendarClock",
+                    type: "custom",
+                    href: "/r/tools?status=scheduled",
+                },
+                {
                     key: "featured-tools",
                     title: "Featured Tools",
                     icon: "Star",
@@ -82,12 +89,15 @@ export async function GET(request) {
             kpis: [
                 { key: "totalTools", label: "Total AI Tools", icon: "Bot", tone: "default", source: "/overview" },
                 { key: "pendingTools", label: "Pending Approvals", icon: "Clock", tone: "warning", source: "/overview" },
+                { key: "scheduledTools", label: "Scheduled (30/day)", icon: "CalendarClock", tone: "info", source: "/overview" },
                 { key: "approvedTools", label: "Approved Tools", icon: "CheckCircle", tone: "success", source: "/overview" },
                 { key: "rejectedTools", label: "Rejected Tools", icon: "XCircle", tone: "danger", source: "/overview" },
                 { key: "featuredTools", label: "Featured Tools", icon: "Star", tone: "info", source: "/overview" },
                 { key: "verifiedTools", label: "Verified Tools", icon: "ShieldCheck", tone: "success", source: "/overview" },
                 { key: "totalCategories", label: "Categories", icon: "Tag", tone: "info", source: "/overview" },
                 { key: "uniqueSubmitters", label: "Submitters", icon: "Users", tone: "default", source: "/overview" },
+                { key: "paidTools", label: "Paid Listings", icon: "Coins", tone: "success", source: "/overview" },
+                { key: "totalRevenueUsd", label: "Crypto Revenue ($)", icon: "DollarSign", tone: "success", source: "/overview" },
             ],
             charts: [
                 {
@@ -155,6 +165,7 @@ export async function GET(request) {
                             options: [
                                 { value: "all", label: "All" },
                                 { value: "pending", label: "Pending" },
+                                { value: "scheduled", label: "Scheduled" },
                                 { value: "approved", label: "Approved" },
                                 { value: "rejected", label: "Rejected" },
                             ],
@@ -193,6 +204,15 @@ export async function GET(request) {
                                 { value: "false", label: "Unverified" },
                             ],
                         },
+                        {
+                            key: "paymentStatus",
+                            label: "Payment",
+                            options: [
+                                { value: "all", label: "All Payments" },
+                                { value: "paid", label: "Paid ($1 Crypto)" },
+                                { value: "free", label: "Free" },
+                            ],
+                        },
                     ],
                     columns: [
                         { key: "name", label: "Tool Name", type: "text", sortable: true },
@@ -200,6 +220,10 @@ export async function GET(request) {
                         { key: "pricing", label: "Pricing", type: "badge", sortable: true },
                         { key: "posted_by_email", label: "Submitter Email", type: "email" },
                         { key: "status", label: "Status", type: "badge", sortable: true },
+                        { key: "paymentStatus", label: "Payment", type: "badge" },
+                        { key: "qualityTier", label: "Trust", type: "badge" },
+                        { key: "qualityScore", label: "Score", type: "number", sortable: true },
+                        { key: "scheduledFor", label: "Scheduled", type: "datetime", sortable: true },
                         { key: "isFeatured", label: "Featured", type: "boolean", sortable: true },
                         { key: "isVerified", label: "Verified", type: "boolean", sortable: true },
                         { key: "dataCreated", label: "Submitted", type: "datetime", sortable: true },
@@ -211,6 +235,17 @@ export async function GET(request) {
                         { key: "category", label: "Category", type: "relation" },
                         { key: "pricing", label: "Pricing", type: "badge" },
                         { key: "status", label: "Status", type: "badge" },
+                        { key: "qualityTier", label: "Trust Tier", type: "badge" },
+                        { key: "qualityScore", label: "Quality Score", type: "number" },
+                        { key: "qualitySummary", label: "Check Flags", type: "longtext" },
+                        { key: "scheduledFor", label: "Scheduled For", type: "datetime" },
+                        { key: "publishedAt", label: "Published At", type: "datetime" },
+                        { key: "paymentStatus", label: "Payment Status", type: "badge" },
+                        { key: "paymentAmountUsd", label: "Listing Fee ($)", type: "currency" },
+                        { key: "paymentNetwork", label: "Crypto Network", type: "text", muted: true },
+                        { key: "paymentToken", label: "Crypto Token", type: "text", muted: true },
+                        { key: "paymentTxHash", label: "Transaction Hash", type: "text", muted: true },
+                        { key: "paidAt", label: "Paid At", type: "datetime" },
                         { key: "isFeatured", label: "Featured", type: "boolean" },
                         { key: "isVerified", label: "Verified", type: "boolean" },
                         { key: "rating", label: "Rating", type: "number" },
@@ -228,6 +263,13 @@ export async function GET(request) {
                         { key: "dataCreated", label: "Submitted At", type: "datetime" },
                     ],
                     rowActions: [
+                        {
+                            key: "check",
+                            label: "Run Check",
+                            method: "POST",
+                            path: "/tools/:id/check",
+                            tone: "neutral",
+                        },
                         {
                             key: "approve",
                             label: "Approve",

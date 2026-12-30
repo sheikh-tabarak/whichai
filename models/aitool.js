@@ -1,3 +1,4 @@
+import { facets } from "../lib/toolFacets.mjs";
 import { Schema, model, models } from "mongoose";
 
 const ToolSchema = Schema({
@@ -26,6 +27,9 @@ const ToolSchema = Schema({
         type: String,
         default: "",
     },
+    ...Object.fromEntries(Object.entries(facets).map(([key, [, options]]) => [
+        key, [{ type: String, enum: options }]
+    ])),
     tags: [
         {
             type: String,
@@ -70,6 +74,56 @@ const ToolSchema = Schema({
         type: Date,
         default: null,
     },
+    scheduledFor: {
+        type: Date,
+        default: null,
+    },
+    publishedAt: {
+        type: Date,
+        default: null,
+    },
+    qualityScore: {
+        type: Number,
+        default: null,
+    },
+    qualityTier: {
+        type: String,
+        default: "",
+    },
+    qualityFlags: [
+        {
+            type: String,
+        },
+    ],
+    paymentStatus: {
+        type: String,
+        default: "free", // "free" | "awaiting_payment" | "paid"
+    },
+    paymentAmountUsd: {
+        type: Number,
+        default: 0,
+    },
+    paymentNetwork: {
+        type: String,
+        default: "",
+    },
+    paymentToken: {
+        type: String,
+        default: "",
+    },
+    paymentTxHash: {
+        type: String,
+        default: "",
+    },
+    paymentFrom: {
+        type: String,
+        default: "",
+    },
+    paidAt: {
+        type: Date,
+        default: null,
+    },
+    additionalCategories: [{ type: Schema.Types.ObjectId, ref: "categories" }],
     category: {
         type: Schema.Types.ObjectId,
         ref: "categories",

@@ -1,0 +1,67 @@
+.page { width:min(90%,1160px); margin:auto; padding:8.5rem 0 6rem; color:#c4d0e2; overflow-wrap:anywhere }
+.page :is(a,button):focus-visible { outline:3px solid #93c5fd; outline-offset:4px }
+.crumbs,.meta,.meta span,.actions,.visit,.share,.links,.row,.category { display:flex; align-items:center; gap:.65rem }
+.crumbs { font-size:.875rem; color:#97aac5 }
+.crumbs a:hover,.links a:hover,.category:hover { color:white; text-decoration:underline; text-underline-offset:4px }
+.crumbs span { color:#d2dcee; white-space:nowrap; text-overflow:ellipsis; overflow:hidden }
+.page svg { flex:none }
+.hero { display:grid; grid-template-columns:auto 1fr auto; gap:1.5rem; align-items:center; padding:2.75rem 0; border-bottom:1px solid #263247 }
+.logo { width:5.75rem; height:5.75rem; object-fit:contain; background:#111d32; border:1px solid #2a3952; border-radius:22%; font-size:1.65rem }
+.title h1 { font-size:clamp(2rem,4.5vw,3.75rem); font-weight:600; letter-spacing:-.055em; line-height:1.12; color:white }
+.meta { margin-top:.6rem; font-size:.9rem; color:#afbed4; flex-wrap:wrap }
+.meta span+span { border-left:1px solid #40516c; padding-left:.75rem }
+.meta span:has(svg) { color:#77dfc3 }
+.summary { grid-column:1/-1; font-size:clamp(1.05rem,1.8vw,1.3rem); line-height:1.65; max-width:72ch }
+.visit,.share { min-height:3rem; padding:.75rem 1.1rem; border-radius:.75rem; justify-content:center; font-weight:500; font-size:.95rem; color:white }
+.visit { background:#2356d8 }
+.visit:hover { background:#3067ee }
+.share { border:1px solid #35445c }
+.share:hover { background:#1e293b }
+.layout { display:grid; grid-template-columns:minmax(0,1fr) minmax(325px,34%); gap:clamp(2rem,6vw,6rem); padding-top:2.5rem }
+.specs { grid-column:2; grid-row:1; padding:1.6rem; align-self:start; background:#0c162a; border:1px solid #253249; border-radius:1.1rem }
+.content { grid-column:1; grid-row:1; min-width:0 }
+.page h2 { color:#f5f8ff; font-size:clamp(1.25rem,2vw,1.55rem); font-weight:600; line-height:1.35; letter-spacing:-.035em; margin-bottom:1rem }
+.content > * + * { border-top:1px solid #223049; margin-top:2rem; padding-top:2rem }
+.overview { white-space:pre-line; line-height:1.85 }
+.links { flex-wrap:wrap; gap:.5rem }
+.links a { font-size:.875rem; padding:.4rem .7rem; border-radius:.5rem; background:#132445; color:#bfdbfe }
+.specs h2 { font-size:1.15rem; margin-bottom:.65rem }
+.specs section+section,.credit:not(:empty) { margin-top:1.25rem; padding-top:1.25rem; border-top:1px solid #2a374d }
+.category { padding:.65rem 0; color:#bfdbfe; font-size:.94rem }
+.category small { color:#99afd0 }
+.category svg { margin-left:auto }
+.property { padding:.7rem 0 }
+.property dt,.credit { font-size:.84rem; color:#a2b3cc; line-height:1.7 }
+.property .links { gap:.25rem .9rem; margin-top:.2rem }
+.property a { background:none; padding:.15rem 0; color:#edf3ff; font-size:.94rem }
+.list li { display:flex; align-items:baseline; gap:.75rem; margin:.8rem 0; line-height:1.7 }
+.list svg { color:#79daca; transform:translateY(2px) }
+.tradeoffs { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr)); gap:1.4rem }
+.tradeoffs section:nth-child(2) svg { color:#ffc394 }
+.dialog { margin:auto; padding:1.5rem; width:min(92vw,440px); background:#101c31; color:white; border-radius:1rem; border:1px solid #324663 }
+.dialog::backdrop { background:#020617bf }
+.row { justify-content:space-between }
+.row h2 { margin:0 }
+.dialog input { margin:1rem 0; padding:.75rem; background:#020617; border-radius:.5rem; width:100% }
+.dialog .visit { width:100% }
+.dialog p { margin:1rem 0; font-size:.9rem }
+@media(max-width:900px){
+    .hero { grid-template-columns:auto 1fr; gap:1rem; padding:2rem 0 }
+    .actions { grid-column:1/-1; grid-row:3 }
+    .layout { display:flex; flex-direction:column; gap:2rem; padding-top:1.75rem }
+    .specs { width:100%; display:grid; grid-template-columns:1fr 1fr; gap:1rem }
+    .specs section+section,.credit:not(:empty) { margin:0; border:0; padding:0 }
+    .credit { grid-column:1/-1 }
+    .logo { width:4rem; height:4rem }
+    .page { padding-top:7.5rem }
+}
+@media(max-width:600px){
+    .specs { display:block; padding:1.15rem }
+    .specs section+section,.credit:not(:empty) { margin-top:1rem; border-top:1px solid #2a374d; padding-top:1rem }
+    .property { display:grid; grid-template-columns:31% 1fr; gap:.5rem; padding:.45rem 0 }
+    .property .links { margin:0 }
+    .actions .visit { flex:1 }
+    .visit,.share { padding:.7rem; font-size:.875rem }
+    .meta { font-size:.8rem; gap:.45rem }
+    .meta span+span { padding-left:.45rem }
+}

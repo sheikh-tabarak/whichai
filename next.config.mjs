@@ -9,6 +9,9 @@ const nextConfig = {
     ...(nextMajor >= 15
         ? { serverExternalPackages: externalPackages }
         : { experimental: { serverComponentsExternalPackages: externalPackages } }),
+    async redirects() {
+        return [{ source: "/newtool", destination: "/submit-a-new-tool", permanent: true }];
+    },
     async headers() {
         return [
             {

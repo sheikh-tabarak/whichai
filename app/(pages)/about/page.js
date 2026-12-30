@@ -1,11 +1,9 @@
+import { metadataFor } from '@/lib/seo.mjs';
 import React from 'react'
 import { FiTarget, FiUsers, FiGlobe, FiZap } from 'react-icons/fi'
 import Link from 'next/link'
 
-export const metadata = {
-    title: 'About - Which AI',
-    description: 'Discover the vision behind Which AI - the world\'s most comprehensive directory for artificial intelligence tools.'
-}
+export const metadata = metadataFor('/about', 'About Which AI', 'Learn how Which AI helps people compare AI tools, find software for a task and submit new listings.', { noindex: false });
 
 const AboutPage = () => {
     return (
@@ -33,7 +31,7 @@ const AboutPage = () => {
                     {/* Stats/Grid */}
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-8">
                         {[
-                            { icon: <FiGlobe />, title: "2,500+", desc: "Curated AI tools across 50+ specialized categories." },
+                            { icon: <FiGlobe />, title: "Browse by task", desc: "Compare software across creative, research and technical workflows." },
                             { icon: <FiUsers />, title: "Community Driven", desc: "Built by developers, for researchers and creators." },
                             { icon: <FiTarget />, title: "Precision Search", desc: "Find the exact tool for your unique workflow." }
                         ].map((item, i) => (
@@ -65,7 +63,7 @@ const AboutPage = () => {
                                 If you&apos;ve built something amazing or found a tool we missed, we want to hear from you.
                             </p>
                             <Link
-                                href="/newtool"
+                                href="/submit-a-new-tool"
                                 className="inline-block px-8 py-4 lg:px-12 lg:py-5 bg-white text-slate-950 font-black text-base lg:text-lg rounded-2xl hover:scale-105 transition-all shadow-xl"
                             >
                                 Submit to Directory

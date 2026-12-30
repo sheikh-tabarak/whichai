@@ -35,6 +35,8 @@ const ALLOWED_UPDATE_FIELDS = new Set([
     "isVerified",
     "rating",
     "rejectionReason",
+    "scheduledFor",
+    "publishedAt",
 ]);
 
 function toStringArray(val) {
@@ -141,7 +143,13 @@ export async function PATCH(request, { params }) {
             if (key === "status") {
                 updates.status = normalizeStatus(val);
                 updates.reviewedAt = new Date();
-                if (updates.status === "approved") updates.rejectionReason = "";
+                if (updates.status === "approved") {
+                    updates.rejectionReason = "";
+                    updates.publishedAt = new Date();
+                    updates.scheduledFor = null;
+                }
+            } else if (key === "scheduledFor" || key === "publishedAt") {
+                updates[key] = val ? new Date(val) : null;
             } else if (key === "category") {
                 if (!isValidObjectId(String(val))) {
                     return errorResponse("Invalid category ID", 400);

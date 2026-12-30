@@ -20,6 +20,9 @@ export const dynamic = "force-dynamic";
 
 const ALLOWED_SORT_FIELDS = new Set([
     "dataCreated",
+    "scheduledFor",
+    "publishedAt",
+    "qualityScore",
     "name",
     "status",
     "pricing",
@@ -54,6 +57,7 @@ export async function GET(request) {
         const pricingFilter = (searchParams.get("pricing") || "").trim();
         const featuredFilter = (searchParams.get("isFeatured") || searchParams.get("featured") || "all").trim().toLowerCase();
         const verifiedFilter = (searchParams.get("isVerified") || searchParams.get("verified") || "all").trim().toLowerCase();
+        const paymentFilter = (searchParams.get("paymentStatus") || "all").trim().toLowerCase();
         const sortByParam = searchParams.get("sortBy") || "dataCreated";
         const sortBy = ALLOWED_SORT_FIELDS.has(sortByParam) ? sortByParam : "dataCreated";
         const sortOrder = searchParams.get("sortOrder") === "asc" ? 1 : -1;
@@ -69,7 +73,7 @@ export async function GET(request) {
 
         if (categoryFilter && categoryFilter !== "all") {
             if (isValidObjectId(categoryFilter)) {
-                queryConditions.push({ category: categoryFilter });
+                queryConditions.push({ $or: [{ category: categoryFilter }, { additionalCategories: categoryFilter }] });
             } else {
                 const matchedCat = await categories.findOne({ slug: categoryFilter }, "_id").lean();
                 if (!matchedCat) {
@@ -86,7 +90,7 @@ export async function GET(request) {
                         counts: { all: allCount, pending: pendingCount, approved: approvedCount, rejected: rejectedCount },
                     });
                 }
-                queryConditions.push({ category: matchedCat._id });
+                queryConditions.push({ $or: [{ category: matchedCat._id }, { additionalCategories: matchedCat._id }] });
             }
         }
 
@@ -104,6 +108,12 @@ export async function GET(request) {
             queryConditions.push({ isVerified: true });
         } else if (verifiedFilter === "false") {
             queryConditions.push({ isVerified: { $ne: true } });
+        }
+
+        if (paymentFilter === "paid") {
+            queryConditions.push({ paymentStatus: "paid" });
+        } else if (paymentFilter === "free") {
+            queryConditions.push({ $or: [{ paymentStatus: "free" }, { paymentStatus: { $exists: false } }] });
         }
 
         if (search) {
@@ -141,6 +151,7 @@ export async function GET(request) {
                         _id: null,
                         all: { $sum: 1 },
                         pending: { $sum: { $cond: [{ $in: ["$status", ["pending", false]] }, 1, 0] } },
+                        scheduled: { $sum: { $cond: [{ $eq: ["$status", "scheduled"] }, 1, 0] } },
                         approved: { $sum: { $cond: [{ $in: ["$status", ["approved", true]] }, 1, 0] } },
                         rejected: { $sum: { $cond: [{ $eq: ["$status", "rejected"] }, 1, 0] } },
                     },
@@ -163,6 +174,7 @@ export async function GET(request) {
             counts: {
                 all: c.all || 0,
                 pending: c.pending || 0,
+                scheduled: c.scheduled || 0,
                 approved: c.approved || 0,
                 rejected: c.rejected || 0,
             },

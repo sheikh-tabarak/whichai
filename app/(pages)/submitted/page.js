@@ -1,11 +1,10 @@
+import { reviewNotice } from '@/lib/sitePages.mjs';
+import { metadataFor } from '@/lib/seo.mjs';
 import React from 'react'
 import { FiCheckCircle, FiPlus, FiHome } from 'react-icons/fi'
 import Link from 'next/link'
 
-export const metadata = {
-    title: 'Submission Successful - Which AI',
-    description: 'Thank you for submitting your tool to Which AI.',
-};
+export const metadata = metadataFor('/submitted', 'Submission received', 'Your listing has been submitted for review.', { noindex: true });
 
 const Submitted = () => {
     return (
@@ -24,13 +23,13 @@ const Submitted = () => {
                         Submission Successful!
                     </h1>
                     <p className="text-slate-400 text-lg lg:text-xl max-w-md mx-auto leading-relaxed">
-                        Your tool has been added to our queue. Our scouts will verify the details and publish it to the community within 24 hours.
+                        Your tool is in the review queue. {reviewNotice}
                     </p>
                 </div>
 
                 <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">
                     <Link
-                        href='/newtool'
+                        href='/submit-a-new-tool'
                         className="w-full sm:w-auto flex items-center justify-center gap-2 px-8 py-4 bg-white text-slate-950 font-black rounded-2xl hover:scale-105 transition-all shadow-xl"
                     >
                         <FiPlus /> Submit Another

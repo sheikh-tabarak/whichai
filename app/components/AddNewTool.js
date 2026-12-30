@@ -1,14 +1,26 @@
 'use client';
+import { feeNotice, reviewNotice } from '@/lib/sitePages.mjs';
+import Link from 'next/link';
 import React, { useState, useEffect } from 'react';
+import CategoryPicker from './CategoryPicker';
+import { categoryOptions } from '@/lib/categoryCatalog.mjs';
+import ToolAttributes from './ToolAttributes';
+import { prices } from '@/lib/toolFacets.mjs';
 import axios from 'axios';
 import { FiCheckCircle, FiXCircle, FiPlus, FiTrash2, FiInfo, FiDollarSign, FiZap } from "react-icons/fi";
 import ToolCard from '@/app/components/ToolCard';
+import CryptoPaymentBox from '@/app/components/CryptoPaymentBox';
 import { useRouter } from 'next/navigation';
 
 const AddNewTool = () => {
     const router = useRouter();
 
-    const [categories, setCategories] = useState([]);
+    const [previewLink, setPreviewLink] = useState('');
+    const [categories, setCategories] = useState(() => categoryOptions([]));
+    const [paymentConfig, setPaymentConfig] = useState(null);
+    const [verifiedPayment, setVerifiedPayment] = useState(null);
+    const [submitError, setSubmitError] = useState('');
+    const [submitting, setSubmitting] = useState(false);
     const [tags, setTags] = useState([]);
     const [newTag, setNewTag] = useState('');
     const [features, setFeatures] = useState([]);
@@ -31,11 +43,12 @@ const AddNewTool = () => {
         pricing: 'Free',
         posted_by: '',
         posted_by_email: '',
-        category: ''
+        category: '', additionalCategories: []
     });
 
     useEffect(() => {
-        axios.get('/api/categories').then(res => setCategories(res.data)).catch(console.error);
+        axios.get('/api/categories').then(res => setCategories(categoryOptions(res.data))).catch(console.error);
+        axios.get('/api/payments/config').then(res => setPaymentConfig(res.data)).catch(() => null);
     }, []);
 
     useEffect(() => {
@@ -60,24 +73,50 @@ const AddNewTool = () => {
         setList(list.filter((_, i) => i !== index));
     };
 
-    const handleSubmit = (e) => {
+    const handleSubmit = async (e) => {
         e.preventDefault();
-        axios.post('/api/aitool', CurrentTool)
-            .then(res => res.data.ok && router.replace('/submitted'))
-            .catch(console.error);
+        setSubmitError('');
+
+        if (paymentConfig?.required && !verifiedPayment?.verified) {
+            setSubmitError(`Please complete and verify the $${paymentConfig.feeUsd.toFixed(2)} USDT/USDC payment before submitting.`);
+            return;
+        }
+
+        setSubmitting(true);
+        try {
+            const payload = {
+                ...CurrentTool,
+                ...(verifiedPayment?.verified
+                    ? {
+                          paymentTxHash: verifiedPayment.txHash,
+                          paymentNetwork: verifiedPayment.network,
+                      }
+                    : {}),
+            };
+            const res = await axios.post('/api/aitool', payload);
+            if (res.data.ok) {
+                router.replace('/submitted');
+            } else {
+                setSubmitError(res.data.error || 'Submission failed.');
+            }
+        } catch (err) {
+            setSubmitError(err?.response?.data?.error || 'Could not submit tool. Please check your details and try again.');
+        } finally {
+            setSubmitting(false);
+        }
     };
 
     return (
-        <div className="min-h-screen bg-slate-950 text-slate-200 pt-44 lg:pt-48 pb-20 lg:pb-32">
+        <div className="min-h-screen bg-slate-950 text-slate-200 pt-32 lg:pt-40 pb-20 lg:pb-32">
             <div className="w-[95%] max-w-screen-2xl mx-auto px-4 md:px-8">
                 <div className="flex flex-col lg:flex-row gap-10 lg:gap-20">
 
                     {/* Form Side */}
-                    <div className="lg:w-2/3 space-y-8 lg:space-y-16">
+                    <div className="min-w-0 lg:w-2/3 space-y-8 lg:space-y-16">
                         <div className="space-y-4 lg:space-y-6 border-b border-white/5 pb-6 lg:pb-10">
-                            <h1 className="text-3xl lg:text-7xl font-black text-white tracking-tighter">Submit Your AI Tool</h1>
+                            <h1 className="text-3xl lg:text-5xl font-semibold text-white tracking-tight">Submit Your AI Tool</h1>
                             <p className="text-slate-400 text-base lg:text-xl leading-relaxed max-w-2xl font-medium">
-                                Join the world&apos;s most comprehensive AI directory. <span className="text-blue-400">Provide detailed information</span> to help users understand the value of your tool.
+                                Describe your tool, choose how people can find it, and preview your listing before review.
                             </p>
                         </div>
 
@@ -89,39 +128,28 @@ const AddNewTool = () => {
                                 </h3>
                                 <div className="grid md:grid-cols-2 gap-8">
                                     <div className="space-y-3 group">
-                                        <label className="text-xs font-black text-slate-500 uppercase tracking-widest group-focus-within:text-blue-400 transition-colors">Tool Name *</label>
+                                        <label htmlFor="tool-name" className="text-sm font-medium text-slate-300 group-focus-within:text-blue-400 transition-colors">Tool Name *</label>
                                         <input
-                                            name="name" value={CurrentTool.name} onChange={handleInputChange} required
+                                            id="tool-name" name="name" value={CurrentTool.name} onChange={handleInputChange} required
                                             placeholder="e.g. Midjourney"
-                                            className="w-full bg-slate-900 border border-white/10 rounded-2xl p-5 text-white font-medium focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 focus:outline-none transition-all placeholder:text-slate-600"
+                                            className="w-full bg-slate-900 border border-white/10 rounded-2xl p-4 text-white font-medium focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 focus:outline-none transition-all placeholder:text-slate-400"
                                         />
                                     </div>
                                     <div className="space-y-3 group">
-                                        <label className="text-xs font-black text-slate-500 uppercase tracking-widest group-focus-within:text-blue-400 transition-colors">Category *</label>
-                                        <div className="relative">
-                                            <select
-                                                name="category" value={CurrentTool.category} onChange={handleInputChange} required
-                                                className="w-full bg-slate-900 border border-white/10 rounded-2xl p-5 text-white font-medium focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 focus:outline-none transition-all appearance-none cursor-pointer"
-                                            >
-                                                <option value="">Select Category</option>
-                                                {categories.map(c => <option key={c._id} value={c._id}>{c.name}</option>)}
-                                            </select>
-                                            <div className="absolute right-5 top-1/2 -translate-y-1/2 pointer-events-none text-slate-500">
-                                                <FiZap />
-                                            </div>
-                                        </div>
+                                        <label htmlFor="tool-category" className="text-sm font-medium text-slate-300 group-focus-within:text-blue-400 transition-colors">Categories *</label>
+                                        <CategoryPicker options={categories}
+                                            values={[CurrentTool.category, ...CurrentTool.additionalCategories].filter(Boolean)}
+                                            onChange={([category = '', ...additionalCategories]) =>
+                                                setCurrentTool(prev => ({ ...prev, category, additionalCategories }))} />
                                     </div>
                                     <div className="space-y-3 group">
-                                        <label className="text-xs font-black text-slate-500 uppercase tracking-widest group-focus-within:text-blue-400 transition-colors">Pricing *</label>
+                                        <label htmlFor="tool-pricing" className="text-sm font-medium text-slate-300 group-focus-within:text-blue-400 transition-colors">Pricing *</label>
                                         <div className="relative">
                                             <select
-                                                name="pricing" value={CurrentTool.pricing} onChange={handleInputChange}
-                                                className="w-full bg-slate-900 border border-white/10 rounded-2xl p-5 text-white font-medium focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 focus:outline-none transition-all appearance-none cursor-pointer"
+                                                id="tool-pricing" name="pricing" value={CurrentTool.pricing} onChange={handleInputChange}
+                                                className="w-full bg-slate-900 border border-white/10 rounded-2xl p-4 text-white font-medium focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 focus:outline-none transition-all appearance-none cursor-pointer"
                                             >
-                                                <option value="Free">Free</option>
-                                                <option value="Freemium">Freemium</option>
-                                                <option value="Paid">Paid</option>
-                                                <option value="Subscription">Subscription</option>
+                                                {prices.map(price => <option key={price}>{price}</option>)}
                                             </select>
                                             <div className="absolute right-5 top-1/2 -translate-y-1/2 pointer-events-none text-slate-500">
                                                 <FiDollarSign />
@@ -129,32 +157,34 @@ const AddNewTool = () => {
                                         </div>
                                     </div>
                                     <div className="space-y-3 group">
-                                        <label className="text-xs font-black text-slate-500 uppercase tracking-widest group-focus-within:text-blue-400 transition-colors">Website URL *</label>
+                                        <label htmlFor="tool-link" className="text-sm font-medium text-slate-300 group-focus-within:text-blue-400 transition-colors">Website URL *</label>
                                         <input
-                                            name="link" value={CurrentTool.link} onChange={handleInputChange} required
+                                            id="tool-link" name="link" onBlur={e => setPreviewLink(e.target.value.trim())} value={CurrentTool.link} onChange={handleInputChange} required
                                             placeholder="https://example.com"
-                                            className="w-full bg-slate-900 border border-white/10 rounded-2xl p-5 text-white font-medium focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 focus:outline-none transition-all placeholder:text-slate-600"
+                                            className="w-full bg-slate-900 border border-white/10 rounded-2xl p-4 text-white font-medium focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 focus:outline-none transition-all placeholder:text-slate-400"
                                         />
                                     </div>
                                 </div>
                                 <div className="space-y-3 group">
-                                    <label className="text-xs font-black text-slate-500 uppercase tracking-widest group-focus-within:text-blue-400 transition-colors">Short Description *</label>
+                                    <label htmlFor="tool-description" className="text-sm font-medium text-slate-300 group-focus-within:text-blue-400 transition-colors">Short Description *</label>
                                     <input
-                                        name="description" value={CurrentTool.description} onChange={handleInputChange} required
+                                        id="tool-description" name="description" value={CurrentTool.description} onChange={handleInputChange} required
                                         placeholder="One clear sentence about what this tool does."
-                                        className="w-full bg-slate-900 border border-white/10 rounded-2xl p-5 text-white font-medium focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 focus:outline-none transition-all placeholder:text-slate-600"
+                                        className="w-full bg-slate-900 border border-white/10 rounded-2xl p-4 text-white font-medium focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 focus:outline-none transition-all placeholder:text-slate-400"
                                     />
                                 </div>
                                 <div className="space-y-3 group">
-                                    <label className="text-xs font-black text-slate-500 uppercase tracking-widest group-focus-within:text-blue-400 transition-colors">Detailed Overview</label>
+                                    <label htmlFor="tool-longDescription" className="text-sm font-medium text-slate-300 group-focus-within:text-blue-400 transition-colors">Detailed Overview</label>
                                     <textarea
-                                        name="longDescription" value={CurrentTool.longDescription} onChange={handleInputChange}
+                                        id="tool-longDescription" name="longDescription" value={CurrentTool.longDescription} onChange={handleInputChange}
                                         placeholder="Provide a deep dive into your tool's capabilities, use cases, and unique advantages..."
                                         rows={8}
-                                        className="w-full bg-slate-900 border border-white/10 rounded-2xl p-5 text-white font-medium focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 focus:outline-none transition-all placeholder:text-slate-600 leading-relaxed"
+                                        className="w-full bg-slate-900 border border-white/10 rounded-2xl p-4 text-white font-medium focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 focus:outline-none transition-all placeholder:text-slate-400 leading-relaxed"
                                     />
                                 </div>
                             </section>
+
+                            <ToolAttributes tool={CurrentTool} setTool={setCurrentTool} />
 
                             {/* Dynamic Lists Section */}
                             <section className="space-y-12 pt-10 border-t border-white/5">
@@ -165,7 +195,7 @@ const AddNewTool = () => {
                                 <div className="grid md:grid-cols-2 gap-12">
                                     {/* Features */}
                                     <div className="space-y-6">
-                                        <label className="text-xs font-black text-slate-500 uppercase tracking-widest flex justify-between">
+                                        <label className="text-sm font-medium text-slate-300 flex justify-between">
                                             Key Features <span className="text-purple-400">{features.length} Added</span>
                                         </label>
                                         <div className="flex gap-3">
@@ -188,7 +218,7 @@ const AddNewTool = () => {
 
                                     {/* Tags */}
                                     <div className="space-y-6">
-                                        <label className="text-xs font-black text-slate-500 uppercase tracking-widest flex justify-between">
+                                        <label className="text-sm font-medium text-slate-300 flex justify-between">
                                             Search Tags <span className="text-blue-400">{tags.length} Added</span>
                                         </label>
                                         <div className="flex gap-3">
@@ -264,30 +294,62 @@ const AddNewTool = () => {
                                 </h3>
                                 <div className="grid md:grid-cols-2 gap-8">
                                     <div className="space-y-3 group">
-                                        <label className="text-xs font-black text-slate-500 uppercase tracking-widest group-focus-within:text-blue-400 transition-colors">Your Name *</label>
+                                        <label htmlFor="tool-posted_by" className="text-sm font-medium text-slate-300 group-focus-within:text-blue-400 transition-colors">Your Name *</label>
                                         <input
-                                            name="posted_by" value={CurrentTool.posted_by} onChange={handleInputChange} required
+                                            id="tool-posted_by" name="posted_by" value={CurrentTool.posted_by} onChange={handleInputChange} required
                                             placeholder="For credits"
-                                            className="w-full bg-slate-900 border border-white/10 rounded-2xl p-5 text-white font-medium focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 focus:outline-none transition-all"
+                                            className="w-full bg-slate-900 border border-white/10 rounded-2xl p-4 text-white font-medium focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 focus:outline-none transition-all"
                                         />
                                     </div>
                                     <div className="space-y-3 group">
-                                        <label className="text-xs font-black text-slate-500 uppercase tracking-widest group-focus-within:text-blue-400 transition-colors">Your Email *</label>
+                                        <label htmlFor="tool-posted_by_email" className="text-sm font-medium text-slate-300 group-focus-within:text-blue-400 transition-colors">Your Email *</label>
                                         <input
-                                            name="posted_by_email" value={CurrentTool.posted_by_email} onChange={handleInputChange} required type="email"
+                                            id="tool-posted_by_email" name="posted_by_email" value={CurrentTool.posted_by_email} onChange={handleInputChange} required type="email"
                                             placeholder="Only visible to admin"
-                                            className="w-full bg-slate-900 border border-white/10 rounded-2xl p-5 text-white font-medium focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 focus:outline-none transition-all"
+                                            className="w-full bg-slate-900 border border-white/10 rounded-2xl p-4 text-white font-medium focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 focus:outline-none transition-all"
                                         />
                                     </div>
                                 </div>
                             </section>
 
+                            <p className="text-sm leading-7 text-slate-300">
+                                Your display name and listing details may appear publicly. By submitting, you agree to the{' '}
+                                <Link href="/terms-and-conditions" className="text-blue-300 underline">terms and conditions</Link>.
+                                {' '}Read the <Link href="/privacy-policy" className="text-blue-300 underline">privacy policy</Link> and{' '}
+                                <Link href="/submission-guidelines" className="text-blue-300 underline">submission guidelines</Link>.
+                                {' '}Before paying, check <Link href="/payments-and-refunds" className="text-blue-300 underline">payments and refunds</Link>.
+                            </p>
+
+                            <div className="rounded-xl border border-amber-300/30 bg-amber-300/5 p-5 text-sm leading-6 text-slate-200">
+                                <strong className="text-amber-200">{feeNotice}</strong> {reviewNotice}
+                            </div>
+                            <CryptoPaymentBox
+                                config={paymentConfig}
+                                verifiedPayment={verifiedPayment}
+                                onVerified={(payment) => {
+                                    setVerifiedPayment(payment);
+                                    setSubmitError('');
+                                }}
+                            />
+
+                            {submitError && (
+                                <div className="p-4 rounded-2xl bg-red-500/10 border border-red-500/30 text-red-200 text-sm font-medium">
+                                    {submitError}
+                                </div>
+                            )}
+
                             <button
                                 type="submit"
-                                className="w-full py-6 bg-gradient-to-r from-blue-600 to-purple-600 text-white font-black text-xl rounded-[24px] shadow-2xl shadow-blue-600/20 hover:shadow-blue-600/40 hover:scale-[1.01] transition-all active:scale-[0.99] border border-white/10 relative overflow-hidden group"
+                                disabled={submitting || (paymentConfig?.required && !verifiedPayment?.verified)}
+                                className="w-full py-6 bg-gradient-to-r from-blue-600 to-purple-600 disabled:opacity-50 disabled:cursor-not-allowed text-white font-black text-xl rounded-[24px] shadow-2xl shadow-blue-600/20 hover:shadow-blue-600/40 hover:scale-[1.01] transition-all active:scale-[0.99] border border-white/10 relative overflow-hidden group"
                             >
                                 <span className="relative z-10 flex items-center justify-center gap-3">
-                                    Submit Tool <FiZap className="group-hover:text-yellow-300 transition-colors" />
+                                    {submitting
+                                        ? 'Submitting...'
+                                        : paymentConfig?.required && !verifiedPayment?.verified
+                                        ? `Complete $${paymentConfig.feeUsd.toFixed(2)} Payment to Submit`
+                                        : 'Submit Tool'}{' '}
+                                    <FiZap className="group-hover:text-yellow-300 transition-colors" />
                                 </span>
                                 <div className="absolute inset-0 bg-white/10 translate-y-full group-hover:translate-y-0 transition-transform duration-500"></div>
                             </button>
@@ -301,7 +363,11 @@ const AddNewTool = () => {
                                 <span className="w-8 h-px bg-slate-800"></span> Live Preview <span className="w-8 h-px bg-slate-800"></span>
                             </h3>
                             <div className="flex justify-center scale-95 origin-top transition-transform duration-500">
-                                <ToolCard tool={CurrentTool} preview={true} />
+                                <ToolCard preview tool={{
+                                    ...CurrentTool,
+                                    link: previewLink,
+                                    category: categories.find(item => item._id === CurrentTool.category),
+                                }} />
                             </div>
                             <div className="p-8 bg-slate-900/50 border border-white/10 rounded-[32px] space-y-6 backdrop-blur-xl">
                                 <div className="flex items-center gap-3 text-white font-black">

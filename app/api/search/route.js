@@ -1,3 +1,4 @@
+import { publicProjection } from '@/lib/publicListing.mjs';
 import aitools from "@/models/aitool"
 import dbConnect from "../server"
 import { NextResponse } from "next/server"
@@ -32,7 +33,8 @@ export async function GET(request) {
                 $match: {
                     $and: matchConditions
                 }
-            }
+            },
+            { $project: publicProjection }
         ]);
 
         return NextResponse.json(aitool)

@@ -40,7 +40,7 @@ export async function GET(request, { params }) {
         const [statsMap, sampleTools] = await Promise.all([
             getCategoryStatsMap(),
             aitools
-                .find({ category: cat._id })
+                .find({ $or: [{ category: cat._id }, { additionalCategories: cat._id }] })
                 .sort({ dataCreated: -1 })
                 .limit(20)
                 .lean(),
@@ -145,7 +145,7 @@ export async function DELETE(request, { params }) {
             return errorResponse("Category not found", 404);
         }
 
-        const linkedToolsCount = await aitools.countDocuments({ category: existing._id });
+        const linkedToolsCount = await aitools.countDocuments({ $or: [{ category: existing._id }, { additionalCategories: existing._id }] });
         if (linkedToolsCount > 0) {
             return errorResponse(
                 `Cannot delete category with ${linkedToolsCount} linked AI tool(s). Reassign or delete those tools first.`,

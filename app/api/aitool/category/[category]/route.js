@@ -1,3 +1,4 @@
+import { publicProjection } from '@/lib/publicListing.mjs';
 import { NextResponse } from "next/server";
 import dbConnect from "../../../server";
 import aitools from "@/models/aitool";
@@ -20,9 +21,9 @@ export async function GET(request, { params }) {
         }
 
         const tools = await aitools.find({
-            category: categoryId,
+            $and: [{ $or: [{ category: categoryId }, { additionalCategories: categoryId }] }],
             $or: [{ status: "approved" }, { status: true }]
-        }).populate('category').exec();
+        }).select(publicProjection).populate('category').exec();
         return NextResponse.json(tools);
     } catch (error) {
         console.error(error);

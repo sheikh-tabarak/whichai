@@ -1,5 +1,6 @@
+import { origin } from '@/lib/seo.mjs';
 export default function robots() {
-    const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://whichai.sheikhtabarak.me';
+    const baseUrl = origin;
 
     return {
         rules: {

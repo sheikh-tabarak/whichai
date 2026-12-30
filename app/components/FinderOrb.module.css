@@ -1,0 +1,10 @@
+.visual { position:absolute; width:50%; right:-3%; top:0; aspect-ratio:600/520 }
+.visual canvas { display:block; width:100%; height:100%; mask-image:radial-gradient(ellipse closest-side,#000 88%,transparent 100%) }
+.visual button { position:absolute; right:6%; bottom:10%; width:36px; height:36px; display:grid; place-items:center; border-radius:50%; color:#b0bee0; border:1px solid #283653; background:#0c163180 }
+.visual button:hover { background:#1c2f59; color:white }
+@media(max-width:950px){.visual { top:3rem }}
+@media(max-width:760px){
+    .visual { position:relative; width:min(78vw,310px); margin:-2rem auto -1rem; top:auto; right:auto }
+    .visual button { right:-4%; bottom:19% }
+}
+@media(prefers-reduced-motion:reduce){.visual button { display:none }}

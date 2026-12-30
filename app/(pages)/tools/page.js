@@ -1,15 +1,12 @@
-import ToolsDirectory from "@/app/components/ToolsDirectory";
+import ToolsDirectory from '@/app/components/ToolsDirectory';
+import { metadataFor } from '@/lib/seo.mjs';
 
-export const metadata = {
-    title: "Browse All AI Tools & Software | Which AI Directory",
-    description: "Explore our massive database of 2,500+ AI tools. Filter by free, paid, category, and features. The ultimate resource for discovering new AI technology.",
-    openGraph: {
-        title: "Browse the AI Empire | 2,500+ Tools",
-        description: "The complete directory of artificial intelligence software. Find the perfect tool for any task.",
-        url: '/tools',
-        images: ['/api/og?title=Tools%20Directory&subtitle=Explore%20Every%20Category&type=Directory'],
-    },
-};
+export async function generateMetadata({ searchParams }) {
+    const query = await searchParams;
+    return metadataFor('/tools', 'Browse AI tools by category, platform and price',
+        'Filter AI tools by task, budget, integrations, deployment and supported formats. Open a listing to compare features and limitations.',
+        { noindex: Object.keys(query || {}).length > 0, imageTitle: 'Browse AI tools' });
+}
 
 export default function ToolsPage() {
     return <ToolsDirectory />;

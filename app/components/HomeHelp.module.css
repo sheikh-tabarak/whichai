@@ -1,0 +1,47 @@
+.faq { display:grid; grid-template-columns: 36% 1fr; gap:6%; margin:clamp(4rem,8vw,7rem) 0 clamp(3rem,6vw,5rem) }
+.intro { padding-top:.9rem }
+.intro h2,.banner h2 { color:#f5f8ff; font-size:clamp(2.1rem,3.65vw,3.4rem); font-weight:600; letter-spacing:-.055em; line-height:1.1 }
+.intro h2 span { color:#8eb4ff; display:block }
+.faq a,.banner a { display:inline-flex; align-items:center; gap:.65rem; width:fit-content; font-weight:500; color:#a4c5ff; margin-top:1.6rem }
+.faq a:hover { color:white }
+.questions { border-top:1px solid #293550 }
+.questions details { border-bottom:1px solid #293550 }
+.questions summary { list-style:none; display:grid; grid-template-columns:1.35rem 1fr 1.75rem; align-items:center; gap:1rem; padding:1.25rem .3rem; font-size:clamp(1rem,1.25vw,1.14rem); font-weight:500; letter-spacing:-.02em; cursor:pointer; color:#e0e7f6 }
+.questions summary::-webkit-details-marker { display:none }
+.questions summary:focus-visible { outline:2px solid #86aeff; outline-offset:3px }
+.questions summary svg:first-child { color:#90aeef; width:1.25rem; height:1.25rem }
+.questions summary svg:last-child { width:1.75rem; height:1.75rem; padding:.3rem; color:#bcd2ff; background:#14203a; border-radius:50% }
+.questions summary:hover,.questions details[open] summary { color:white }
+.questions summary:hover svg:last-child,.questions details[open] summary svg:last-child { background:#265cde; color:white }
+.questions details[open] summary svg:last-child { transform:rotate(45deg) }
+.answer { padding:0 2.6rem 1.5rem; color:#abbcd5; line-height:1.75; font-size:.95rem }
+.answer a { margin-top:.7rem }
+.banner { position:relative; isolation:isolate; overflow:hidden; background:radial-gradient(ellipse at 70% 100%,#2345ae66,transparent 55%),linear-gradient(110deg,#0c1c40,#102760 60%,#271864); padding:clamp(2rem,4vw,3.5rem); border:1px solid #334c87; border-radius:1.6rem }
+.banner h2 { font-size:clamp(1.95rem,3.3vw,3rem) }
+.banner p { margin-top:.9rem; color:#c4d6f8; max-width:55%; line-height:1.6 }
+.banner a { color:#0d2457; font-weight:600; background:#f5f9ff; border-radius:.75rem; padding:.85rem 1.25rem; font-size:.94rem }
+.banner a:hover { background:#dceaff }
+.ribbon { position:absolute; inset:0 -2% 0 auto; width:56%; height:100%; mask-image:linear-gradient(90deg,transparent,#000 22%); z-index:-1; pointer-events:none }
+@media(prefers-reduced-motion:no-preference) {
+    .questions summary svg:last-child,.faq a svg,.banner a svg { transition:transform .24s,background-color .24s }
+    .faq a:hover svg,.banner a:hover svg { transform:translateX(4px) }
+    .questions details[open] .answer { animation:reveal .25s ease-out }
+    .ribbon { transition:transform 1s cubic-bezier(.2,.7,.25,1) }
+    .banner:is(:hover,:focus-within) .ribbon { transform:scale(1.09) rotate(-3deg) }
+    @keyframes reveal { from { opacity:0; transform:translateY(-5px) } to { opacity:1; transform:none } }
+}
+@media(max-width:800px){
+    .faq { grid-template-columns:1fr; gap:1.6rem }
+    .intro { padding:0 }
+    .intro h2 span { display:inline }
+    .intro a { margin-top:1rem }
+    .questions summary { gap:.7rem; padding:1rem 0 }
+    .answer { padding:0 1rem 1.25rem 2.05rem }
+    .ribbon { width:50%; mask-image:linear-gradient(90deg,transparent,#000 45%) }
+}
+@media(max-width:560px){
+    .banner { padding:1.7rem 1.4rem 6.5rem }
+    .banner p { max-width:100%; font-size:.94rem }
+    .banner a { margin-top:1.1rem }
+    .ribbon { width:115%; height:145px; top:auto; bottom:-44px; mask-image:linear-gradient(0deg,#000 72%,transparent) }
+}

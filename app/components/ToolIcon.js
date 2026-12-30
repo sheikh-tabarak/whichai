@@ -1,82 +1,46 @@
-import React, { useState, useEffect } from 'react'
+'use client';
 
-const ToolIcon = ({ tool, className }) => {
-    // Helper to generate logo.dev URL from a link
-    const getLogoDevUrl = (link) => {
-        if (!link) return null;
+import { useState } from 'react';
+
+// This is a browser publishable key. Never put a secret key here.
+const key = process.env.NEXT_PUBLIC_LOGO_DEV_TOKEN || 'live_6a1a28fd-6420-4492-aeb0-b297461d9de2';
+
+function sources(tool) {
+    const urls = [];
+    if (tool?.image && !/clearbit\.com|ai-finder\.net|img\.logo\.dev/i.test(tool.image)) {
+        urls.push(tool.image);
+    }
+    if (tool?.link) {
         try {
-            let urlString = link;
-            if (!/^https?:\/\//i.test(urlString)) {
-                urlString = 'https://' + urlString;
+            const url = new URL(/^https?:\/\//i.test(tool.link) ? tool.link : 'https://' + tool.link);
+            const domain = url.hostname.replace(/^www\./, '');
+            if (domain.includes('.') && !/^\d+[.\d]+$/.test(domain)) {
+                const params = new URLSearchParams({
+                    token: key, size: '100', retina: 'true', format: 'png', theme: 'dark',
+                });
+                urls.push('https://img.logo.dev/' + domain + '?' + params);
+                urls.push('https://' + url.hostname + '/favicon.ico');
             }
-            const url = new URL(urlString);
-            let hostname = url.hostname;
-
-            // Strip 'www.' as logo.dev and many APIs prefer the root domain
-            if (hostname.startsWith('www.')) {
-                hostname = hostname.slice(4);
-            }
-
-            if (hostname) {
-                return `https://img.logo.dev/${hostname}?token=live_6a1a28fd-6420-4492-aeb0-b297461d9de2&size=100&retina=true&format=png&theme=dark`;
-            }
-        } catch (error) {
-            console.error("Error parsing URL", link, error);
-        }
-        return null;
-    }
-
-    // Determine the starting image source
-    const getInitialSrc = () => {
-        let src = tool?.image;
-
-        // 1. Filter out known broken/deprecated providers (Clearbit, AI-Finder)
-        if (src && (src.includes('clearbit.com') || src.includes('ai-finder.net'))) {
-            // These are legacy/broken, ignore them AND force generation from link
-            return getLogoDevUrl(tool?.link);
-        }
-
-        // 2. If valid image exists, use it
-        if (src) return src;
-
-        // 3. If no image, try generating from link immediately
-        return getLogoDevUrl(tool?.link);
-    }
-
-    const fallbackImage = 'https://placehold.co/100x100/1e293b/475569?text=Ai';
-    const [imgSrc, setImgSrc] = useState(fallbackImage);
-
-    // Update state when tool changes
-    useEffect(() => {
-        const initial = getInitialSrc();
-        const categoryFallback = tool?.category?.icon;
-        setImgSrc(initial || categoryFallback || fallbackImage);
-    }, [tool]);
-
-    const handleError = () => {
-        const logoDevUrl = getLogoDevUrl(tool?.link);
-        const categoryFallback = tool?.category?.icon;
-
-        // Chain of Fallbacks:
-        // Current(Failed) -> GeneratedFromLink(if different) -> Category -> Generic Fallback
-
-        if (imgSrc !== logoDevUrl && logoDevUrl && imgSrc !== categoryFallback && imgSrc !== fallbackImage) {
-            setImgSrc(logoDevUrl);
-        } else if (imgSrc !== categoryFallback && categoryFallback) {
-            setImgSrc(categoryFallback);
-        } else {
-            setImgSrc(fallbackImage);
+        } catch {
+            // A legacy listing may have an incomplete URL.
         }
     }
-
-    return (
-        <img
-            className={className}
-            src={imgSrc}
-            alt={tool ? tool.name : 'Tool'}
-            onError={handleError}
-        />
-    )
+    if (tool?.category?.icon) urls.push(tool.category.icon);
+    return [...new Set(urls)];
 }
 
-export default ToolIcon
+function Logo({ urls, name, className }) {
+    const [index, setIndex] = useState(0);
+    if (!urls[index]) {
+        return <span aria-hidden="true" className={className + ' inline-grid place-items-center bg-slate-700 text-blue-100 font-semibold'}>
+            {name.trim().slice(0, 2).toUpperCase()}
+        </span>;
+    }
+    return <img className={className} src={urls[index]} alt={name}
+        referrerPolicy="strict-origin-when-cross-origin" onError={() => setIndex(index + 1)} />;
+}
+
+export default function ToolIcon({ tool, className }) {
+    const urls = sources(tool);
+    return <Logo key={urls.join('|')} urls={urls} name={tool?.name || 'AI'} className={className} />;
+}

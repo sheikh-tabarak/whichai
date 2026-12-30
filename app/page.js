@@ -1,28 +1,17 @@
-import React from 'react'
 import HomePage from './components/HomePage';
+import JsonLd from './components/JsonLd';
+import { absolute, metadataFor } from '@/lib/seo.mjs';
 
-export const metadata = {
-  title: 'Which AI | The Ultimate AI Tools Directory & Empire',
-  description: 'Unlock AI\'s potential with over 2500+ curated tools. The #1 destination for finding the best Artificial Intelligence software for productivity, coding, design, and more. Updated daily.',
-  keywords: [
-    'AI Tools Directory', 'Best AI Software', 'Generative AI',
-    'ChatGPT Alternatives', 'Midjourney Prompts', 'AI Writing Tools',
-    'AI Image Generators', 'Productivity AI', 'Coding Assistants',
-    'Marketing AI', 'SEO Tools', 'Video Generation AI'
-  ],
-  openGraph: {
-    title: 'Which AI | Discover the Future of Intelligence',
-    description: 'The world\'s most comprehensive and verified AI tools directory. Find exactly what you need to revolutionize your workflow.',
-    url: '/',
-    images: ['/api/og?title=Which%20AI&subtitle=The%20Ultimate%20AI%20Directory&type=Empire'],
-  },
-  alternates: {
-    canonical: '/',
-  }
-};
+export const metadata = metadataFor('/', 'AI tool finder and directory',
+    'Describe a task to get AI tool recommendations, or compare tools for writing, coding, video and research by pricing, platform and integrations.');
 
 export default function Home() {
-  return (
-    <HomePage />
-  )
+    return <>
+        <JsonLd data={{
+            '@context': 'https://schema.org', '@type': 'WebSite', name: 'Which AI', url: absolute('/'),
+            description: metadata.description, inLanguage: 'en',
+            publisher: { '@type': 'Organization', name: 'SMT Digital Tech' },
+        }} />
+        <HomePage />
+    </>;
 }

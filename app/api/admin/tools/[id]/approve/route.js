@@ -37,6 +37,8 @@ export async function POST(request, { params }) {
                     $set: {
                         status: "approved",
                         rejectionReason: "",
+                        publishedAt: new Date(),
+                        scheduledFor: null,
                         reviewedAt: new Date(),
                     },
                 },

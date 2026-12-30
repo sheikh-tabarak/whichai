@@ -1,70 +1,47 @@
-import React from 'react'
-import CategoryDetails from '@/app/components/CategoryDetails';
+import { cache } from 'react';
+import { notFound } from 'next/navigation';
 import dbConnect from '@/app/api/server';
 import categories from '@/models/categories';
+import aitools from '@/models/aitool';
+import { approved } from '@/lib/publicListing.mjs';
+import { absolute, breadcrumbs, categoryPath, metadataFor, toolPath } from '@/lib/seo.mjs';
+import JsonLd from '@/app/components/JsonLd';
+import CategoryDetails from '@/app/components/CategoryDetails';
+
+export const dynamic = 'force-dynamic';
+
+const load = cache(async slug => {
+    await dbConnect();
+    const filter = /^[a-f0-9]{24}$/i.test(slug) ? { $or: [{ slug }, { _id: slug }] } : { slug };
+    const category = await categories.findOne(filter).lean();
+    if (!category) notFound();
+    const tools = await aitools.find({ $and: [approved, {
+        $or: [{ category: category._id }, { additionalCategories: category._id }],
+    }] }, 'name slug image link description tags pricing useCases productTypes platforms integrations deployment access inputs outputs category')
+        .populate('category', 'name icon slug').sort({ isFeatured: -1, dataCreated: -1 }).lean();
+    return JSON.parse(JSON.stringify({ category, tools }));
+});
 
 export async function generateMetadata({ params }) {
-    const { slug } = await params;
-
-    // Connect to DB and fetch category
-    await dbConnect();
-    // Assuming category model has a slug field or we use ID. The route uses ID primarily for some reason?
-    // Let's check api/categories/[slug].
-    // Usually standard pattern is findOne({ slug }) || findById(slug).
-    let category = await categories.findOne({ slug });
-    if (!category && slug.match(/^[0-9a-fA-F]{24}$/)) {
-        category = await categories.findById(slug);
-    }
-
-    if (!category) {
-        return {
-            title: 'Category Not Found | Which AI',
-            description: 'The requested tool category could not be found.'
-        }
-    }
-
-    const title = `Best ${category.name} AI Tools & Software (2026) | Which AI`;
-    const description = category.description || `Explore the top-rated ${category.name} AI tools curated for professionals. Find the best software for your needs.`;
-    const keywords = [
-        category.name,
-        `Best ${category.name} tools`,
-        `${category.name} software`,
-        'AI Directory',
-        'Artificial Intelligence'
-    ];
-
-    const ogImage = `/api/og?title=${encodeURIComponent(category.name)}&subtitle=Top%20AI%20Tools&type=Category`;
-
-    return {
-        title: title,
-        description: description,
-        keywords: keywords,
-        openGraph: {
-            title: title,
-            description: description,
-            url: `/category/${slug}`,
-            images: [
-                {
-                    url: ogImage,
-                    width: 1200,
-                    height: 630,
-                    alt: `${category.name} AI Tools`,
-                },
-            ],
-            type: 'website',
-        },
-        twitter: {
-            card: 'summary_large_image',
-            title: title,
-            description: description,
-            images: [ogImage],
-        },
-    };
+    const { category, tools } = await load((await params).slug);
+    return metadataFor(categoryPath(category), category.name + ' – AI tools',
+        category.description || `Compare ${category.name} tools by use case, platform and price. Explore features and follow links to the providers.`,
+        { noindex: !tools.length, imageTitle: category.name });
 }
 
 export default async function CategoryPage({ params }) {
-    const { slug } = await params;
-    return (
-        <CategoryDetails slug={slug} />
-    )
+    const { category, tools } = await load((await params).slug);
+    const path = categoryPath(category);
+    return <>
+        <JsonLd data={[breadcrumbs([['Tools', '/tools'], [category.name, path]]), {
+            '@context': 'https://schema.org', '@type': 'CollectionPage',
+            name: category.name, url: absolute(path),
+            mainEntity: { '@type': 'ItemList', numberOfItems: tools.length,
+                itemListElement: tools.map((tool, i) => ({
+                    '@type': 'ListItem', position: i + 1, name: tool.name, url: absolute(toolPath(tool)),
+                })),
+            },
+        }]} />
+        <CategoryDetails category={category} tools={tools} />
+    </>;
 }

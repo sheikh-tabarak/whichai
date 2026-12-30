@@ -51,4 +51,4 @@ This repository contains the code for a **Which AI** that provides your ultimate
 
 This system is developed exclusively for the client or organization. It is not available for public use or distribution.
 
-[![Footer Image](https://raw.githubusercontent.com/sheikh-tabarak/sheikh-tabarak/main/Githubfooter.png)](https://sheikhtabarak.me/)
+[![Footer Image](https://raw.githubusercontent.com/sheikh-tabarak/sheikh-tabarak/main/Githubfooter.png)](https://www.sheikhtabarak.me/)

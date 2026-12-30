@@ -127,7 +127,7 @@ export default function NotFound() {
           </Link>
 
           <Link
-            href="/newtool"
+            href="/submit-a-new-tool"
             className="p-4 rounded-xl bg-slate-900/50 hover:bg-slate-900 border border-slate-800/80 hover:border-cyan-500/40 text-left group transition-all"
           >
             <div className="p-2 w-fit rounded-lg bg-cyan-500/10 text-cyan-400 mb-2 group-hover:scale-110 transition-transform">

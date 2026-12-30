@@ -93,6 +93,13 @@ export async function GET(request) {
                     items: pendingDocs.map(serializeTool),
                 },
                 {
+                    key: "scheduledTools",
+                    label: "Scheduled Drip Queue (30/day)",
+                    count: kpis.scheduledTools,
+                    resourceKey: "tools",
+                    items: [],
+                },
+                {
                     key: "pendingSubmitters",
                     label: "Submitters Awaiting Review",
                     count: kpis.pendingSubmitters,
